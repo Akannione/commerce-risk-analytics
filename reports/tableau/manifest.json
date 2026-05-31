@@ -1,0 +1,21 @@
+{
+  "dashboard": "Olist Late Delivery Intelligence",
+  "sections": [
+    "Executive Overview",
+    "Operational Drivers",
+    "Model Insights"
+  ],
+  "primary_extract": "reports/exports/olist_dashboard_extract.parquet",
+  "tableau_files": {
+    "kpi_summary": "reports/tableau/kpi_summary.csv",
+    "late_rate_trend_monthly": "reports/tableau/late_rate_trend_monthly.csv",
+    "regional_late_delivery": "reports/tableau/regional_late_delivery.csv",
+    "price_band_late_rate": "reports/tableau/price_band_late_rate.csv",
+    "freight_ratio_late_rate": "reports/tableau/freight_ratio_late_rate.csv",
+    "weekday_late_rate": "reports/tableau/weekday_late_rate.csv",
+    "customer_seller_lane_heatmap": "reports/tableau/customer_seller_lane_heatmap.csv",
+    "model_metrics": "reports/tableau/model_metrics.csv",
+    "feature_importance_top15": "reports/tableau/feature_importance_top15.csv"
+  },
+  "recommended_workbook_name": "olist_late_delivery_intelligence.twbx"
+}

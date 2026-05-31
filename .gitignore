@@ -1,0 +1,19 @@
+.DS_Store
+__pycache__/
+.pytest_cache/
+.venv/
+.idea/
+*.log
+*.twbr
+.~*.twbr
+
+# Local data and artifacts
+data/raw/
+warehouse/duckdb/*.duckdb
+reports/figures/
+reports/exports/
+reports/.mplconfig/
+
+# Notebooks
+.ipynb_checkpoints/
+notebooks/Untitled*.ipynb

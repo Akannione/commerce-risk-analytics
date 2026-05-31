@@ -1,0 +1,32 @@
+{
+  "workbook_path": "/Users/tobiloba202/Documents/My Tableau Repository/Workbooks/olist_delivery_dashboard.twb",
+  "exists": true,
+  "worksheets": [
+    "KPI - Avg Delay Days",
+    "KPI - AOV",
+    "KPI - Late Delivery Rate",
+    "KPI - On Time Rate",
+    "State Risk",
+    "Trend - Late Delivery"
+  ],
+  "dashboards": [
+    "Dashboard 1"
+  ],
+  "datasources": [
+    "olist_dashboard_extract"
+  ],
+  "missing_sheets": [
+    "Operational - Price Band",
+    "Operational - Freight Ratio",
+    "Operational - Weekday",
+    "Operational - Lane Heatmap",
+    "Model - Baseline vs Random Forest",
+    "Model - Feature Importance"
+  ],
+  "missing_dashboards": [
+    "Executive Overview",
+    "Operational Drivers",
+    "Model Insights"
+  ],
+  "rename_recommendation": "Rename Dashboard 1 to Executive Overview."
+}
