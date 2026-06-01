@@ -35,6 +35,7 @@ def _sql_type(column: str) -> SqlType:
         "review_score",
         "delay_days",
         "late_delay_days",
+        "avg_delay_days_late_only",
         "freight_ratio",
     }:
         return SqlType.double()

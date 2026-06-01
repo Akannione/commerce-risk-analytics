@@ -47,6 +47,7 @@ CSV_COLUMNS = [
     ("on_time_delivery", "integer", "measure", "quantitative"),
     ("delay_days", "real", "measure", "quantitative"),
     ("late_delay_days", "real", "measure", "quantitative"),
+    ("avg_delay_days_late_only", "real", "measure", "quantitative"),
     ("freight_ratio", "real", "measure", "quantitative"),
     ("price_band", "string", "dimension", "nominal"),
     ("freight_ratio_band", "string", "dimension", "nominal"),
@@ -71,6 +72,7 @@ CAPTIONS = {
     "on_time_delivery": "On Time Delivery",
     "delay_days": "Delay Days",
     "late_delay_days": "Late Delay Days",
+    "avg_delay_days_late_only": "Avg Delay Days Late Only",
     "freight_ratio": "Freight Ratio",
     "price_band": "Price Band",
     "freight_ratio_band": "Freight Ratio Band",
@@ -84,11 +86,15 @@ KPI_SHEET_RENAMES = {
     "KPI - AOV": "AOV",
 }
 
-CALCULATION_FORMATS = {
-    "[Calculation_1819354894028800]": ("Late Delivery Rate", "p0.0%"),
-    "[Calculation_1819354894090241]": ("On Time Rate", "p0.0%"),
-    "[Calculation_1819354894143490]": ("Avg Delay Days", "n2"),
-    "[Calculation_1819354894188547]": ("AOV", "C1033%"),
+CALCULATION_DEFINITIONS = {
+    "[Calculation_1819354894028800]": ("Late Delivery Rate", "p0.0%", "AVG([late_delivery])"),
+    "[Calculation_1819354894090241]": ("On Time Rate", "p0.0%", "1 - AVG([late_delivery])"),
+    "[Calculation_1819354894143490]": (
+        "Avg Delay Days Late Only",
+        "n2",
+        "AVG([avg_delay_days_late_only])",
+    ),
+    "[Calculation_1819354894188547]": ("AOV", "C1033%", "AVG([payment_value])"),
 }
 
 
@@ -258,17 +264,7 @@ def _upsert_datasource_columns(root: ET.Element) -> None:
         if name in {"customer_state", "primary_seller_state"}:
             existing.attrib["semantic-role"] = "[State].[Name]"
 
-    calculations = {
-        "[Calculation_1819354894028800]": ("Late Delivery Rate", "p0.0%", "AVG([late_delivery])"),
-        "[Calculation_1819354894090241]": ("On Time Rate", "p0.0%", "1 - AVG([late_delivery])"),
-        "[Calculation_1819354894143490]": (
-            "Avg Delay Days Late Only",
-            "n2",
-            "SUM(IF [late_delivery] = 1 THEN [delay_days] END) / SUM([late_delivery])",
-        ),
-        "[Calculation_1819354894188547]": ("AOV", "C1033%", "AVG([payment_value])"),
-    }
-    for name, (caption, default_format, formula) in calculations.items():
+    for name, (caption, default_format, formula) in CALCULATION_DEFINITIONS.items():
         column = datasource.find(f"./column[@name='{name}']")
         if column is None:
             continue
@@ -296,11 +292,60 @@ def _fix_kpi_formatting_and_titles(root: ET.Element) -> None:
 
     for column in root.findall(".//column"):
         calculation_name = column.attrib.get("name")
-        if calculation_name not in CALCULATION_FORMATS:
+        if calculation_name not in CALCULATION_DEFINITIONS:
             continue
-        caption, default_format = CALCULATION_FORMATS[calculation_name]
+        caption, default_format, formula = CALCULATION_DEFINITIONS[calculation_name]
         column.set("caption", caption)
         column.set("default-format", default_format)
+        calculation = column.find("calculation")
+        if calculation is not None:
+            calculation.set("formula", formula)
+
+
+def _bind_avg_delay_to_physical_metric(root: ET.Element) -> None:
+    datasource = _ds_name(root)
+    worksheet = root.find("./worksheets/worksheet[@name='Avg Delay']")
+    if worksheet is None:
+        return
+
+    deps = worksheet.find(".//datasource-dependencies")
+    if deps is None:
+        return
+
+    for child in list(deps):
+        if child.tag == "column-instance" and child.attrib.get("name") == "[usr:Calculation_1819354894143490:qk]":
+            deps.remove(child)
+
+    physical_column = deps.find("./column[@name='[avg_delay_days_late_only]']")
+    if physical_column is None:
+        ET.SubElement(
+            deps,
+            "column",
+            {
+                "caption": "Avg Delay Days Late Only",
+                "datatype": "real",
+                "default-format": "n2",
+                "name": "[avg_delay_days_late_only]",
+                "role": "measure",
+                "type": "quantitative",
+            },
+        )
+
+    if deps.find("./column-instance[@name='[avg:avg_delay_days_late_only:qk]']") is None:
+        ET.SubElement(
+            deps,
+            "column-instance",
+            {
+                "column": "[avg_delay_days_late_only]",
+                "derivation": "Avg",
+                "name": "[avg:avg_delay_days_late_only:qk]",
+                "pivot": "key",
+                "type": "quantitative",
+            },
+        )
+
+    for text in worksheet.findall(".//encodings/text"):
+        text.set("column", _qualified(datasource, "[avg:avg_delay_days_late_only:qk]"))
 
 
 def _dimension_worksheet(
@@ -495,6 +540,7 @@ def write_tableau_workbook_copy(
 
     _append_missing_workbook_objects(root)
     _fix_kpi_formatting_and_titles(root)
+    _bind_avg_delay_to_physical_metric(root)
 
     ensure_dir(output_path.parent)
     tree.write(output_path, encoding="utf-8", xml_declaration=True)

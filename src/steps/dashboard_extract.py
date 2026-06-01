@@ -37,6 +37,11 @@ def write_dashboard_extract() -> None:
         df["delay_days"] = pd.NA
 
     df["late_delay_days"] = df["delay_days"].where(df["late_delivery"].eq(1), 0).clip(lower=0)
+    df["avg_delay_days_late_only"] = (
+        round(df["late_delay_days"].sum() / df["late_delivery"].sum(), 2)
+        if df["late_delivery"].sum()
+        else 0
+    )
     df["on_time_delivery"] = 1 - df["late_delivery"]
 
     df["payment_value"] = df["payment_value"].fillna(0.0)
@@ -71,6 +76,7 @@ def write_dashboard_extract() -> None:
         "on_time_delivery",
         "delay_days",
         "late_delay_days",
+        "avg_delay_days_late_only",
         "freight_ratio",
         "price_band",
         "freight_ratio_band",
